@@ -1,209 +1,313 @@
-Gold_AI_Trading_bot 
-│                    
-├── .env 
-│                   
-├── main.py     # Primary execution script
-│   ├── SYSTEM & OS
-│   │   ├── import sys
-│   │   ├── import argparse
-│   │   ├── from pathlib import Path
-│   │   ├── import warnings
-│   │   ├── import threading
-│   │   ├── from threading import Lock
-│   │   ├── from collections import defaultdict
-│   │   ├── from dataclasses import dataclass
-│   │   ├── import time
-│   │   ├── import re
-│   │   ╰── import copy
-│   │
-│   ├── LOGGING
-│   │   ├── import logging
-│   │   ╰── from logging.handlers import TimedRotatingFileHandler
-│   │
-│   ├── DATA & MATH
-│   │   ├── import numpy as np
-│   │   ├── import numpy.typing as npt
-│   │   ├── from numpy.typing import ArrayLike, NDArray
-│   │   ├── import pandas as pd
-│   │   ├── import math
-│   │   ╰── from decimal import Decimal, getcontext, getcontext().prec = 8
-│   │
-│   ├── DATETIME
-│   │   ├── from datetime import datetime, timedelta
-│   │   ╰── import pytz
-│   │
-│   ├── METATRADER
-│   │   ╰── import MetaTrader5 as mt5
-│   │
-│   ├── MACHINE LEARNING
-│   │   ├── from sklearn.preprocessing import RobustScaler
-│   │   ├── from sklearn.metrics import accuracy_score
-│   │   ├── from sklearn.inspection import permutation_importance
-│   │   ├── from sklearn.inspection import permutation_importance
-│   │   ├── from sklearn.model_selection import TimeSeriesSplit
-│   │   ├── import joblib
-│   │   ├── import shap
-│   │   ├── from lime.lime_tabular import LimeTabularExplainer
-│   │   ├── import matplotlib.pyplot as plt
-│   │   ╰── from matplotlib.figure import Figure
-│   │  
-│   ├── REINFORCEMENT LEARNING
-│   │   ├── import gymnasium as gym
-│   │   ├── from gymnasium import spaces, Env
-│   │   ├── from stable_baselines3 import PPO
-│   │   ├── from stable_baselines3.common.env_util import make_vec_env
-│   │   ├── from stable_baselines3.common.vec_env import DummyVecEnv
-│   │   ├── from stable_baselines3.common.callbacks import BaseCallback
-│   │   ├── from datetime import datetime, timedelta
-│   │   ├── from collections import deque
-│   │   ╰── import hashlib
-│   │  
-│   ├── STATISTICS
-│   │   ╰── from statsmodels.stats.diagnostic import breaks_cusumolsresid
-│   │  
-│   ├── TYPING
-│   │   ├── from typing import (Tuple, Dict, Callable, TypedDict, Optional, List, Any, Union, Literal, ClassVar)
-│   │   ├── from typing_extensions import Annotated
-│   │   ├── from typing import TYPE_CHECKING, Any
-│   │   ╰── from typing_extensions import Annotated
-│   │ 
-│   ├── VALIDATION
-│   │   ╰── from pydantic import:
-│   │       ├── BaseModel
-│   │       ├── Field
-│   │       ├── field validator
-│   │       ├── model validatior
-│   │       ├── ValidationInfo
-│   │       ╰── ConfigDict
-│   │ 
-│   ├── UTILITIES
-│   │   ├── import random
-│   │   ├── from functools import lru_cache
-│   │   ╰── from apscheduler.schedulers.background import BackgroundScheduler
-│   │ 
-│   ├── def detect_clustering
-│   │
-│   ├── def mt5_get
-│   │
-│   ├── def setup_logging
-│   │
-│   ├── class TradingError(Exception)
-│   │ 
-│   ├── class RetryableError(TradingError)
-│   │
-│   ├── def _execute_with_retry_core
-│   │
-│   ├── class Config
-│   │   ├── SYMBOL: str = "GOLD"
-│   │   ├── ACCOUNT_BALANCE: float = Field(10000.0, gt=0)
-│   │   ├── RISK_PER_TRADE: float = Field(0.02, gt=0, le=0.05)
-│   │   ├── INITIAL_STOP_LOSS: float = Field(100, gt=5, le=500)
-│   │   ├── INITIAL_TAKE_PROFIT: float = 150
-│   │   ├── MAX_TRADES_PER_DAY: int = Field(default=20, gt=0, le=100)
-│   │   ├── FEATURES: List[str] = ['open', 'high', 'low', 'close', 'real_volume']
-│   │   ├── MODEL_VERSION: str = "1.0"
-│   │   ├── ATR_STOP_LOSS_FACTOR: float = Field(default=1.5, gt=0.0, le=5.0)
-│   │   ├── TRAILING_STOP_POINTS: int = Field(default=50, gt=0, le=500)
-│   │   ├── PREPROCESSOR_PATH: Path = Path("models/preprocessor.pkl")
-│   │   ├── DATA_POINTS: int = 500
-│   │   ├── RL_MODEL_PATH: Path = Path("models/rl_model")
-│   │   ├── MAX_DATA_BUFFER: int = 2000
-│   │   ├── TRADE_PENALTY_THRESHOLD: float = -50
-│   │   ├── POSITION_ADJUSTMENT_THRESHOLD: float = 100
-│   │   ├── RETRAIN_INTERVAL_DAYS: int = 7
-│   │   ├── MIN_RETRAIN_SAMPLES: int = 1000
-│   │   ├── TIMEFRAME: int = mt5.TIMEFRAME_M1
-│   │   ├── RL_PARAMS: ClassVar[Dict] =
-│   │   │   ├── 'learning_rate': 3e-4,
-│   │   │   ├── 'n_steps': 2048,
-│   │   │   ├── 'batch_size': 64,
-│   │   │   ├── 'n_epochs': 10,
-│   │   │   ├── 'gamma': 0.99,
-│   │   │   ├── 'gae_lambda': 0.95,
-│   │   │   ├── 'clip_range': 0.2,
-│   │   │   ├── 'ent_coef': 0.01,
-│   │   │   ╰──  'total_timesteps': 100000
-│   │   │ 
-│   │   ├── model_config = 
-│   │   │   ├── "arbitrary_types_allowed": True,
-│   │   │   └── "validate_assignment": True
-│   │   │ 
-│   │   ├── @field_validator('SYMBOL')
-│   │   ├── @classmethod
-│   │   ├── def validate_symbol(cls, v: str) -> str:
-│   │   │ 
-│   │   ├── @field_validator('TIMEFRAME')
-│   │   ├── @classmethod
-│   │   ├── def validate_timeframe(cls, v: int) -> int:
-│   │   │ 
-│   │   ├── @field_validator('PREPROCESSOR_PATH', 'RL_MODEL_PATH')
-│   │   ├── @classmethod
-│   │   ├── def validate_paths(cls, v: Path) -> Path:
-│   │   │ 
-│   │   ├── @field_validator('INITIAL_STOP_LOSS')
-│   │   ├── @classmethod
-│   │   ├── def validate_stop_loss(cls, v: float, info: FieldValidationInfo) -> float:
-│   │   │ 
-│   │   ├── @model_validator(mode='after')
-│   │   ├── def validate_risk_reward(self) -> 'Config':
-│   │   │ 
-│   │   └── def __str__(self) -> str:
-│   │
-│   ├── class PerformanceMonitor:
-│   │   ├── def __init__(self):
-│   │   ├── def _update_sharpe(self):
-│   │   ├── def _update_equity_curve(self, pnl):
-│   │   ├── def _update_drawdown(self):
-│   │   ├── def _calc_annualized_return(self):
-│   │   ├── def _calc_profit_factor(self):
-│   │   ├── def get_performance_report(self):
-│   │   ├── def plot_equity_curve(self):
-│   │   └── def update(self, trade):
-│   │ 
-│   ├── class MT5Connector:
-│   │   ├── def __init__(self, max_retries: int = 3, retry_delay: float = 1.0):
-│   │   ├── def _ensure_connection(self) -> bool:
-│   │   
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   ├── 
-│   │
-│   └── predictor.py
-│                    
-├──
-├── strategies/
-│   ├── scalping_engine.py       # Core strategy
-│   └── ml_model/
-│       ├── feature_eng.py
-│       ├── model.py
-│       └── predictor.py
-├── utilities/
-│   ├── logger.py
-│   ├── analytics.py
-│   ├── error_handler.py
-│   └── heartbeat.py           # NEW: System health monitoring
-└── tests/
-    ├── unit/
-    └── stress/                # NEW: Extreme scenario tests
+Gold_AI_Trading_Bot
+
+MQL5/
+│
+├── if TYPE_CHECKING
+├── def detect_clustering  
+├── def setup_logging
+├── class TradingError(Exception)        # Base class for trading exceptions
+├── class RetryableError(TradingError)   # Errors that can be retried
+├── def _execute_with_retry_core         # 
+├── class SymbolInfoTick(TypedDict)      # Type definition for MT5 symbol tick data
+├── class SymbolInfo(TypedDict)          # Type definition for MT5 symbol info
+├── class Position(TypedDict)            # Type definition for MT5 position data
+├── class TradePair                      # Entry, Exit flow
+├── class TradeSignal(BaseModel)         # 
+├── class MT5Wrapper                     # Safe wrapper for all MT5 operations with type hints
+├── class Config(BaseModel)              # Complete trading bot configuration with Pydantic V2 validation
+├── class PerformanceMonitor             # 
+│   ├── def __init__                     # 
+│   ├── def _update_sharpe               # Calculate Sharpe ratio based on daily returns
+│   ├── def _update_drawdown             # Calculate maximum drawdown percentage
+│   ├── def _calc_annualized_return      # Calculate annualized return percentage
+│   ├── def _calc_profit_factor          # Calculate profit factor using IndicatorUtils
+│   ├── def _calc_calmar_ratio           # Calculate Calmar ratio (annualized return / max drawdown) 
+│   ├── def calc_sortino_ratio               # Calculate Sortino ratio (focuses on downside risk)
+│   ├── def prune_old_trades             # Limit memory usage by pruning old trades and maintaining consistency
+│   ├── def get_performance_report       # Generate comprehensive performance report with warnings and enhanced metrics
+│   ├── def plot_equity_curve            # Generate matplotlib equity curve plot
+│   ├── def _update_equity_metrics       # 
+│   ├── def add_model                    # Register a model for versioned tracking
+│   ├── def get_combined_report          # Aggregate performance across all models
+│   ├── def should_retrain               # Smart retraining decision based on multiple factors
+│   ├── def _calculate_overall_metrics   # Calculate combined metrics across all models
+│   ├── def _analyze_features            # Aggregate feature importance across all model versions
+│   ├── def update                       # Update metrics with new trade data
+│   ├── def _validate_trade              # 
+│   ├── def _update_trade_stats          # Update all metrics for a new trade
+│   ├── def get_total_reward             # Get cumulative PnL
+│   ├── def get_trade_count              # Get total number of trades
+│   ├── def get_trades                   # Get trades with optional filtering
+│   ├── def get_trade_statistics         # Compute comprehensive trade statistics
+│   ├── def get_profit_factor_analysis   # Enhanced profit factor breakdown
+│   ├── def get_extended_report          # New method that includes advanced metrics
+│   ├── def check_clustering             # Call this from within your monitoring class
+│   ├── def record_reduction             # Record position reduction in metrics
+│   ├── def get_recent_trades            # Get most recent trades with optional count limit
+│   ├── def get_trades_by_timeframe      # Get trades within a specific timeframe
+│   ├── def_calculate_win_rate           # Calculate win rate from trades
+│   ├── def get_meta_learning_stats      # Get meta-learning adaptation statistics if meta-learner is active
+│   ├── def _calculate_adaptation_impact # Calculate performance impact of adaptations
+│   └── print_meta_learning_stats        # Print formatted meta-learning statistics
+│ 
+├── class IndicatorUtils                 # Core technical indicator calculations with robust array handling
+│   │   @staticmethod
+│   ├── def true_range                   # Calculate True Range with proper NaN handling and vectorization            
+│   │   @staticmethod
+│   ├── def _wilder_smoothing            # Internal Wilder's smoothing implementation
+│   │   @staticmethod
+│   ├── def directional_movements        # Vectorized directional movement calculation
+│   │   @staticmethod
+│   ├── def atr                          # Calculate Average True Range using true_range() as the base
+│   │   @staticmethod
+│   └── def profit_factor                # Calculate profit factor from trades
+│ 
+├── class MT5Connector                  
+│   ├── def __init__
+│   ├── def disconnect                   # Shutdown MT5 connection
+│   ├── def _execute_with_retry          # Execute a function with retry logic for MT5 operations
+│   ├── def verify_trade_execution       # Comprehensive trade verification
+│   ├── def get_open_positions           # Checking for open positions 
+│   ├── def _safe_cache_access           # Wrapper for lock operations with timeout
+│   ├── def get_historical_data          # Fetch historical candle data with retry logic
+│   ├── def _parse_position              # Parse MT5 position to dictionary
+│   ├── def send_order                   # Send a market order with retry logic and return the full result object
+│   ├── def modify_position              # Modify stop loss and take profit of an existing position with retry logic
+│   ├── def close_position               # Close a position or part of it with retry logic
+│   ├── def __del__                      # Destructor to ensure proper cleanup
+│   ├── def _validate_cached_position    # Comprehensive position validation with detailed checks
+│   ├── def _fetch_position_with_retry   # Retry logic for position fetching
+│   ├── def _reset_connection_state      # Reset all connection-related state
+│   ├── def get_position                 # 
+│   ├── def _establish_connection        # Core connection logic used by both methods
+│   ├── def ensure_connected             # Standard connection maintenance
+│   ├── def recover_connection           # Full recovery mode with all original features plus cache clearing
+│   ├── def account_info                 # Get account balance/equity with retry logic
+│   ├── def symbol_info                  # Get symbol details with retry logic
+│   └── def calculate_margin             # Calculate required margin using MT5Wrapper
+│
+├── class DataFetcher                    # Handles all data fetching operations using MT5 connection
+│   ├── def __init__
+│   ├── def _parse_timeframe             # Convert timeframe to MT5 integer constant with validation
+│   ├── def get_daily_atr                # Get daily ATR with improved caching and validation
+│   ├── def get_historical_data          # 
+│   ├── def get_volatility               # Get normalized volatility score (0-1) with thread-safe caching
+│   ├── def _fetch_historical_data       # Actual MT5 historical data fetching using MT5Wrapper instance
+│   ├── def get_current_price            # Get current price data with caching, returning only numeric values
+│   ├── def get_last_n_candles           # Get last N candles for a symbol/timeframe using MT5Wrapper
+│   ├── def _fetch_raw_price             # Actual MT5 price fetching with error handling
+│   ├── def get_symbol_info              # Centralized symbol info retrieval with validation and caching
+│   ├── def get_current_spread           # Get current spread in points with comprehensive error handling
+│   ├── def get_account_balance          # Get current account balance
+│   ├── def _validate_symbol             # Check if symbol exists in MT5
+│   ├── def _process_rates_to_df         # Convert MT5 rates data to pandas DataFrame
+│   ├── def get_historical_atr           # Calculate ATR from historical data
+│   ├── def _calculate_atr               # Core ATR calculation from DataFrame
+│   ├── def get_rsi                      # Calculate current RSI value for a symbol
+│   ├── def get_volatility_index         # Calculate basic volatility index (0-100) using current ATR vs 14-day average
+│   └── def get_current_atr              # Get current ATR value with thread-safe caching
+│   
+├── class DataPreprocessor
+│   ├── def __init__
+│   │   @lru_cache(maxsize=32)
+│   ├── def _calculate_volume_indicators  # Cached volume indicators calculation with proper typing
+│   │   @lru_cache(maxsize=1000)
+│   ├── def _calculate_adx                # Cached ADX calculation using core utilities
+│   ├── def _initialize_preprocessor      # Safe initializer with fallback
+│   ├── def load_preprocessor             # Load preprocessor from disk with comprehensive validation
+│   ├── def preprocess_data               # Full preprocessing pipeline with validation
+│   │   @property 
+│   ├── def feature_names_with_time       # Get time-aware feature names for explanations
+│   │   @feature_names_with_time.setter
+│   ├── def feature_names_with_time       # Update feature names and regenerate time-aware names
+│   ├── def _add_technical_indicators     # Safe technical indicators with no lookahead bias and type guarantees
+│   ├── def clear_cache                   # Clear the indicator cache"
+│   ├── def validate_for_explainability   # Check if preprocessor is explainability-ready
+│   ├── def _create_sequences             # Optimized sequence creation with memory checks
+│   ├── def fit_scaler                    # Fit and persist scaler with validation
+│   ├── def transform_data                # Apply scaling with shape preservation
+│   ├── def _save_preprocessor            # Internal save method with error handling
+│   ├── def save_preprocessor             # Public save interface
+│   ├── def _normalize_data               # Normalize DataFrame columns while maintaining structure
+│   ├── def _generate_feature_names       # Generate time-step aware feature names (e.g., 'close_t-5')
+│   │   @property 
+│   ├── def processed_features            # Get cached processed features with validation
+│   │   @processed_features.setter
+│   ├── def processed_features            # Set processed features with validation
+│   ├── def update_cache                  # Update rolling cache with new processed data
+│   └── def get_recent_samples            # Get most recent samples for explainability
+│
+├── class AgnosticMetaLearning
+│   ├── def __init__
+│   ├── def update_market_state           # Update the adaptation buffer with new market data
+│   ├── def _calculate_adaptation_rules   # Core pandas/numpy adaptation logic
+│   ├── def adapt_prediction              # Apply meta-learning adjustments to raw model predictions
+│   ├── def predict                       # Enhanced prediction with meta-learning adaptation
+│   ├── def get_adaptation_report         # Return DataFrame with adaptation history
+│   └── def record_trade_outcome          # Records trade outcomes for meta-learning adaptation
+│     
+├── class GoldMLModel                     # Machine Learning model for trading predictions with Stable Baselines3 (PPO) for RL 
+│   ├── def __init__                      # 
+│   ├── def _init_meta_learning           # Initialize meta-learning adapter with safe attribute access
+│   ├── def update_meta_state             # Update meta-learning with latest market data
+│   ├── def _init_model                   # Ensure model is properly initialized with gradient clipping
+│   ├── def _create_dummy_env             # Create dummy environment for model initialization
+│   ├── def _init_model_paths             # Ensure all model directories exist
+│   ├── def train_model                   # Train PPO model with cross-validation and out-of-sample testing
+│   ├── def _verify_gradient_clipping     # Verify gradient clipping is properly configured
+│   ├── def _train_initial_model          # Train the initial model when no preprocessor exists
+│   ├── def should_retrain                # Check if model should be retrained
+│   ├── def retrain_model                 # Retrain model with new data combined with existing knowledge
+│   ├── def should_retrain_based_on_performance # Determine if retraining is needed based on performance metrics    
+│   ├── def _verify_model_architecture    # Verify model architecture matches config expectations
+│   ├── def get_model_version             # Get current model version in YYYYMMDD-HHMM format
+│   ├── def get_model_config              # Get current model configuration
+│   ├── def _generate_version             # Generate new version string
+│   ├── def validate_model                # Comprehensive model validation combining core, shape and architecture checks
+│   ├── def _create_callbacks             # Create simplified training callbacks without directory dependencies
+│   ├── def _evaluate_model               # Enhanced model evaluation using stored training data
+│   ├── def explain_prediction_shap       # Explain prediction using SHAP"
+│   ├── def explain_prediction_lime       # Explain prediction using LIME
+│   ├── def save_model                    # Save PPO model
+│   ├── def _validate_model_core          # Core model validation used by all other validation methods
+│   ├── def _validate_model_shapes        # Validate that model shapes match preprocessor configuration
+│   ├── def load_model                    # Enhanced version with preprocessor validation
+│   ├── def evaluate_new_model            # Evaluate new model before putting into production
+│   ├── def predict_signal                # Simplified prediction with meta-learning adaptation
+│   ├── def _ensure_valid_model           # Ensure we have a working model instance
+│   ├── def _parse_prediction             # Convert model output to trading signal
+│   ├── def is_model_healthy              # Check if model is loaded and responsive
+│   ├── def check_model_health            # Get model health status including version, prediction stats, feature weights, and architecture
+│   ├── def update_model_performance      # Record trade results for performance tracking and later retraining
+│   ├── def _get_current_feature_weights  # Estimate feature importance using permutation importance with pandas
+│   ├── def _get_feature_names            # Get feature names with time steps
+│   ├── def _get_model_architecture       # Inspect model architecture for debugging
+│   ├── def visualize_feature_importance  # Generate global feature importance plot using SHAP values
+│   ├── def _get_background_data          # Get representative background data for explainability
+│   ├── def _predict_proba                # Predict action probabilities for LIME explanations using pandas/numpy
+│   ├── def get_state_version             # Get combined version hash of model and preprocessor states
+│   ├── def check_state_sync              # Verify model and preprocessor are synchronized
+│   ├── def update_sync_state             # Update the synchronization state after changes
+│   ├── def _validate_preprocessor_compatibility # Validate that preprocessor outputs match model expectations
+│   ├── def refresh_model                 # Reload model and verify integrity
+│   └── def calculate_metrics             # Calculate performance metrics from the model's trade history 
+│
+├── class ModelPerformanceTracker
+│   ├── __init__
+│   ├── def update                        # Update tracker with either trade results or direct metrics
+│   ├── def _update_feature_impacts       # Track which features contributed to successful trades
+│   ├── def get_feature_report            # Enhanced feature report with both impact and permutation importance
+│   ├── def calculate_permutation_importance # Calculate permutation importance with proper validation
+│   ├── def _calculate_p_values           # Calculate empirical p-values for permutation importance
+│   ├── def to_dict                       # Return complete tracker state as dictionary
+│   └── def _update_from_trade_result     # Update metrics from trade result dictionary 
+│   
+├── class TradingEnvironment(Env)
+│   ├── __init__
+│   ├── def reset                         # Reset the environment
+│   ├── def _initialize_atr_values        # Initialize ATR values using IndicatorUtils
+│   ├── def step                          # Execute one time step within the environment
+│   ├── def _get_observation              # Get current observation
+│   ├── def _get_current_price            # 
+│   ├── def get_total_reward              #
+│   ├── def get_trade_count               # 
+│   └── def get_profit_factor             # 
+│ 
+├── class RiskManager
+│   ├── __init__
+│   ├── def get_atr_history               # Get recent ATR values using DataFetcher's daily ATR calculations
+│   ├── def determine_volatility_regime   # 
+│   ├── def _check_intraday_spikes        # Detects abnormal volatility in smaller timeframes
+│   ├── def _get_base_regime              # Your existing daily ATR logic extracted
+│   ├── def check_margin_requirements     # 
+│   ├── def get_volatility_multiplier     # Get position sizing multiplier based on volatility
+│   ├── def calculate_min_stop_loss       # Calculate minimum allowed stop loss based on account risk
+│   ├── def calculate_position_size       # Calculate position size with bulletproof type handling
+│   ├── def can_trade_today               # Check if we can place more trades today
+│   ├── def increment_trade_count         # Increment daily trade count
+│   ├── def check_emergency_conditions    # Check various risk thresholds including consecutive losses and recent performance
+│   ├── def get_effective_stop_loss       # Returns dynamic stop-loss in PRICE (not pips) using ATR or fixed SL
+│   ├── def activate_circuit_breaker      # Activate trading halt due to excessive losses
+│   ├── def deactivate_circuit_breaker    # Resume normal trading after cooling period
+│   ├── def reset_daily_counts            # Reset daily counters with logging
+│   ├── def validate_trade_params         # Bulletproof trade validation with proper None handling
+│   ├──  def _execute_with_retry          # Execute a function with retry logic
+│   ├── def clear_position_cache          # Clears position cache entries with thread-safe access
+│   └── def _validate_price_levels        # Ensures SL/TP are broker-valid 
+│  
+├── class TradingBot
+│   ├── __init__
+│   ├── def _init_meta_learning           # Initialize meta-learning adapter with direct config access
+│   │   @property
+│   ├── def meta_learner                  # Read-only access to meta-learner
+│   ├── def _init_trading_environment     # Initialize the trading environment with current data
+│   │   @property
+│   ├── def is_connected                  # Centralized connection status with automatic recovery
+│   ├── def initialize                    # Initialize the trading bot with proper model loading/creation
+│   ├── def return                        # Main trading loop with emergency stop capability
+│   ├── def _execute_aggressive_trade     # Execute high-frequency trade with ATR-based risk management
+│   ├── def _update_data_buffer           # Update data buffer with robust validation and monitoring
+│   ├── def _check_retraining             # Check if retraining is needed and execute it
+│   ├── def _manage_positions             # Manage existing positions (trailing stop, add to position, etc.) with cache management
+│   ├── def _activate_aggressive_trades   # Special handling for high-conviction trades
+│   ├── def _handle_losing_position       # Handle losing positions with comprehensive volatility checks and smart closing logic 
+│   ├── def _check_volatility_conditions  # Check various volatility metrics and handle accordingly
+│   ├── def _move_to_breakeven            # Move stop to breakeven if price reaches buffer level
+│   ├── def _execute_partial_close        # Execute partial closure based on risk parameters
+│   ├── def _close_position_fully         # Close entire position (helper method)
+│   ├── def _update_trailing_stop         # Enhanced ATR trailing stop with backtesting support using get_last_n_candles
+│   ├── def _update_all_trailing_stops    # Update all active positions with trailing stops
+│   ├── def show_performance              # Display comprehensive performance metrics with optional advanced metrics
+│   ├── def reduce_position_sizes         # Reduce all open positions by specified factor (0.5 = 50%)
+│   ├── def train_rl_model                # Train the RL model using the TradingEnvironment
+│   ├── def _close_all_positions          # Force close all open positions
+│   ├── def trigger_emergency_stop        # Enhanced emergency stop with multiple volatility triggers
+│   ├── def _get_current_atr              # Get cached ATR value with fallback to fresh calculation
+│   ├── def reload_model                  # Public interface for model refresh
+│   └── def _add_to_position              # Add to an existing position when conditions are favorable
+│
+├── class Backtester
+│   ├── __init__
+│   ├── def run_walkforward               # Walkforward with expanding window and enforced time gaps to prevent leakage
+│   ├── def _validate_no_data_leakage     # Validate no future data is leaking into training set
+│   ├── def _calculate_test_size          # Calculate appropriate test size considering gaps
+│   ├── def _run_backtest                 # Type-safe backtest execution
+│   ├── def run_monte_carlo               # Monte Carlo path dependency testing
+│   ├── def stress_test                   # Enhanced stress testing with strict typing and fallbacks
+│   ├── def _apply_scenario               # Apply market scenario (flash crash, low vol, etc.)
+│   ├── def _init_bot_with_data           # Initialize bot with preloaded data
+│   │   @staticmethod
+│   ├── def _calculate_cagr               # 
+│   │   @staticmethod
+│   ├── def _calculate_max_dd             # Type-safe max drawdown calculation
+│   ├── @staticmethod
+│   ├── def _calculate_sharpe             # Type-safe Sharpe ratio
+│   └── def _compile_walkforward_results  # Aggregate results across all folds with gap statistics 
+│
+├── class PaperTradingBroker
+│   ├── __init 
+│   ├── def execute_trade                 # Execute trade with realistic market impact and price validation
+│   ├── def _get_simulated_spread         # Generate realistic spread simulation
+│   ├── def _validate_price               # Comprehensive price validation
+│       @property
+│   ├── def win_rate                      # Calculate win rate with new net PNL tracking
+│   ├── def get_drawdown                  # Calculate current drawdown
+│   │   @property
+│   ├── def current_equity                # Returns the current equity value (last in the equity curve)
+│   ├── def log_fill                      # Update fill statistics with comprehensive tracking
+│   ├── def _simulate_fill                # Simulate partial fills based on market conditions
+│   └── def _get_volatility               # Get cached volatility reading
+│   
+├── class OrderBookSimulator
+│   └── def get_impact                    # Calculate price impact using VWAP
+│  
+├── class EmergencyStop 
+│   ├── __init__
+│   ├── def activate                      # Activate emergency stop with optional auto-reset timeout
+│   ├── def deactivate                    # Manual deactivation
+│   ├── def check                         # Check status with optional auto-reset logic
+│   ├── def status                        # Detailed status with timeout info
+│   ├── def subscribe                     # def unsubscribe
+│   └── def __str__                       # 
+│ 
+└── if __name__ == "__main__"
